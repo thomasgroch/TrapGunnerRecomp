@@ -38,5 +38,5 @@
 
 ## 7. Release
 1. Workflow `release.yml`: matriz linux/windows, zip com SO/DLL SDL, LICENSEs, README.
-2. `release_tag X.Y.Z` → `release_watch`.
+2. `release_publish X.Y.Z`.
 3. Testar em Linux/Windows reais.
