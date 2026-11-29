@@ -15,8 +15,8 @@ disc_extract_exe()   { 7z e -o"$SCRATCH/iso" "${1:-$DISC}" "$(disc_serial "$1" |
 disc_find_fmv()      { disc_list_files "$1" | grep -Ei '\.(str|xa)$'; }
 
 # --- Build --------------------------------------------------------------
-build_wasm()         { (cd "$WEB_DIR" && zig build -Doptimize=ReleaseFast "$@"); }
-build_native_test()  { (cd "$WEB_DIR" && zig build native -Doptimize=ReleaseFast "$@"); }
+build_wasm()         { (cd "$WEB_DIR" && zig build wasm "$@"); }
+build_native_test()  { (cd "$WEB_DIR" && zig build -Doptimize=ReleaseFast "$@"); }
 build_desktop_mac()  { (cd "$WEB_DIR" && zig build desktop -Doptimize=ReleaseFast \
                         -Dsdl-include="$(brew --prefix sdl2)/include/SDL2" -Dsdl-lib="$(brew --prefix sdl2)/lib" "$@"); }
 build_desktop_linux(){ (cd "$WEB_DIR" && zig build desktop -Doptimize=ReleaseFast \
@@ -30,7 +30,8 @@ build_desktop_windows(){ local sdk="$SCRATCH/SDL2-$SDL_VERSION/x86_64-w64-mingw3
 # --- Rodar / testar -----------------------------------------------------
 run_desktop()        { "$WEB_DIR/zig-out/bin/$GAME" --disc "${1:-$CUE}" "${@:2}"; }
 run_desktop_headless(){ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy run_desktop "$@"; }   # nunca captura tela real
-run_native_frames()  { FMV=1 "$WEB_DIR/zig-out/bin/native" "${1:-$DISC}" "${2:-3000}" "$SCRATCH/frame.ppm"; }
+run_native_frames()  { FMV=1 "$WEB_DIR/zig-out/bin/psxweb-native" "$WEB_DIR/www/openbios.bin" "${1:-$DISC}" \
+                        "$SCRATCH/iso/$(ls "$SCRATCH/iso" | grep -m1 -E '^S[LC]')" "${2:-3000}" "$SCRATCH/frame.ppm" "${@:3}"; }  # extra: frame:mascara
 run_wasm_in_node()   { node "$SCRATCH/wasmrun.mjs" "$WEB_DIR/www/psxcore.wasm" "${1:-$DISC}" "${2:-3000}"; }
 serve_web_local()    { (cd "$WEB_DIR/www" && python3 -m http.server "${1:-8765}"); }
 ppm_to_png()         { sips -s format png "${1:-$SCRATCH/frame.ppm}" --out "${1%.ppm}.png" >/dev/null 2>&1 \

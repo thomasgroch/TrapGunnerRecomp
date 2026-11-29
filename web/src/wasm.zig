@@ -79,3 +79,13 @@ export fn tg_hash() u32 {
     }
     return h;
 }
+
+/// Memory card (128 KB): o host copia o arquivo salvo para cá após `tg_init`.
+export fn tg_card_ptr() [*]u8 {
+    return &g_psx.sio.card;
+}
+/// 1 se houve escrita desde a última chamada (e zera o aviso).
+export fn tg_card_dirty() u32 {
+    defer g_psx.sio.card_dirty = false;
+    return @intFromBool(g_psx.sio.card_dirty);
+}

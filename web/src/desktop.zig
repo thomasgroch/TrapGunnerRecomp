@@ -103,6 +103,14 @@ fn fail(comptime fmt: []const u8, args: anytype) noreturn {
     std.process.exit(1);
 }
 
+/// Escreve num .tmp e renomeia: um crash no meio não destrói o cartão.
+fn saveCard(io: Io, card: []const u8, dir: []const u8, tmp: []const u8, path: []const u8) void {
+    const cwd = Io.Dir.cwd();
+    cwd.createDirPath(io, dir) catch {};
+    cwd.writeFile(io, .{ .sub_path = tmp, .data = card }) catch |e| return std.debug.print("save: {s}\n", .{@errorName(e)});
+    cwd.rename(tmp, cwd, path, io) catch |e| std.debug.print("save: {s}\n", .{@errorName(e)});
+}
+
 pub fn main(init: std.process.Init) !void {
     const io = init.io;
     g_io = io;
@@ -144,6 +152,16 @@ pub fn main(init: std.process.Init) !void {
     if (!psx.bootToShell()) fail("A BIOS não iniciou.", .{});
     if (!psx.loadExe(exe_buf[0..e.size])) fail("EXE inválido.", .{});
     if (skip_fmv) _ = psx.trapGunnerSkipFmv();
+
+    // Memory card em <pasta do executável>/saves/memcard1.mcd
+    const base: []const u8 = if (c.SDL_GetBasePath()) |b| std.mem.span(b) else "";
+    const saves = try std.fs.path.join(arena, &.{ base, "saves" });
+    const card_path = try std.fs.path.join(arena, &.{ saves, "memcard1.mcd" });
+    const card_tmp = try std.fs.path.join(arena, &.{ saves, "memcard1.mcd.tmp" });
+    if (Io.Dir.cwd().readFile(io, card_path, &psx.sio.card)) |got| {
+        if (got.len != psx.sio.card.len) fail("{s} corrompido ({d} bytes).", .{ card_path, got.len });
+    } else |err| if (err != error.FileNotFound) fail("Não consegui ler {s}: {s}", .{ card_path, @errorName(err) });
+    var card_idle: u32 = 0;
 
     var flags: u32 = c.SDL_WINDOW_RESIZABLE | c.SDL_WINDOW_ALLOW_HIGHDPI;
     if (fullscreen) flags |= c.SDL_WINDOW_FULLSCREEN_DESKTOP;
@@ -222,6 +240,14 @@ pub fn main(init: std.process.Init) !void {
         psx.sio.buttons[1] = ~p2;
         psx.sio.connected[1] = pads[1] != null;
         psx.runFrame(psxmod.interpRun);
+        // grava ~0,5 s após a última escrita (um save escreve vários setores)
+        if (psx.sio.card_dirty) {
+            psx.sio.card_dirty = false;
+            card_idle = 30;
+        } else if (card_idle > 0) {
+            card_idle -= 1;
+            if (card_idle == 0) saveCard(io, &psx.sio.card, saves, card_tmp, card_path);
+        }
 
         var n: u32 = 0;
         const s = &psx.spu;
@@ -251,4 +277,5 @@ pub fn main(init: std.process.Init) !void {
             c.SDL_RenderPresent(ren);
         }
     }
+    if (card_idle > 0) saveCard(io, &psx.sio.card, saves, card_tmp, card_path);
 }

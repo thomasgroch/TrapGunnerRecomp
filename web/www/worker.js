@@ -94,12 +94,33 @@ onmessage = async (e) => {
     post('status', 'Iniciando (BIOS → jogo)…');
     const rc = core.tg_init(bios.length, m.skipFmv ? 1 : 0);
     if (rc !== 0) throw new Error(['', 'SLUS_006.79 não encontrado: confira o dump', 'BIOS não iniciou', 'EXE inválido'][rc]);
+    // shortcut: online usa cartão vazio nos dois lados (precisam ser idênticos); salvar online exige sincronizar o cartão
+    if (!net) await loadCard();
     post('status', 'Rodando. 🎮');
     loop();
   } catch (err) {
     post('error', err.message || String(err));
   }
 };
+
+// Memory card salvo no OPFS (memcard1.mcd), gravado ~0,5 s após a última escrita.
+const CARD = 128 * 1024;
+let cardIdle = 0;
+async function loadCard() {
+  try {
+    const root = await navigator.storage.getDirectory();
+    const f = await (await root.getFileHandle('memcard1.mcd')).getFile();
+    if (f.size === CARD) new Uint8Array(mem.buffer, core.tg_card_ptr(), CARD).set(new Uint8Array(await f.arrayBuffer()));
+  } catch {} // sem arquivo: cartão vazio formatado
+}
+async function saveCard() {
+  const data = new Uint8Array(mem.buffer, core.tg_card_ptr(), CARD).slice();
+  try {
+    const root = await navigator.storage.getDirectory();
+    const w = await (await root.getFileHandle('memcard1.mcd', { create: true })).createWritable();
+    await w.write(data); await w.close(); // createWritable só substitui o arquivo no close
+  } catch (e) { post('status', '⚠️ Não consegui salvar o memory card: ' + e.message); }
+}
 
 let last = 0, acc = 0, frames = 0, fpsT = performance.now(), stalled = 0;
 const myHash = new Map(), theirHash = new Map();
@@ -134,6 +155,10 @@ function loop(t = performance.now()) {
       frameNo++;
     } else {
       wh = core.tg_frame(pad1, pad2, pad2c ? 1 : 0);
+    }
+    if (!net) {
+      if (core.tg_card_dirty()) cardIdle = 30;
+      else if (cardIdle && --cardIdle === 0) saveCard();
     }
     const na = core.tg_audio();
     if (na) {

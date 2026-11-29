@@ -49,6 +49,11 @@
       {
         "path": "{install}"
       }
+    ],
+    "saves": [
+      {
+        "path": "{install}/saves"
+      }
     ]
   },
   "system": {
@@ -62,5 +67,8 @@
         "opengl": "3.3"
       }
     }
-  }
+  },
+  "saves": [
+    "saves"
+  ]
 }
