@@ -46,7 +46,7 @@ deploy_web_cloudflare(){ npx wrangler pages deploy "$WEB_DIR/www" --project-name
 # Publica tudo: push, tag vX.Y.Z (dispara release.yml) e acompanha o CI.  Uso: release_publish 1.2.0
 release_publish()    { [ -n "$1" ] || { echo "uso: release_publish X.Y.Z"; return 1; }
                         [ -z "$(git status --porcelain --ignore-submodules)" ] || { echo "⚠️  há mudanças não commitadas"; return 1; }
-                        git push && git tag "v$1" && git push origin "v$1" && sleep 5 \
+                        git push && git tag -a "v$1" -m "v$1" && git push origin "v$1" && sleep 5 \
                         && gh run watch --exit-status "$(gh run list -w release.yml -L1 --json databaseId -q '.[0].databaseId')" \
                         && gh release view "v$1" --json url,assets -q '.url, .assets[].name'; }
 check_no_game_code_committed(){ git ls-files | grep -Ei '\.(bin|iso|cue|img|str|xa)$|generated|recomp_.*\.c$' \
