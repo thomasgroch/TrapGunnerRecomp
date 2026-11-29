@@ -35,8 +35,6 @@
   "start": {
     "program": [
       "TrapGunner_Recompiled.exe",
-      "TrapGunner_Recompiled.app",
-      "TrapGunner_Recompiled.AppImage",
       "TrapGunner_Recompiled"
     ],
     "args": [
@@ -46,34 +44,13 @@
       "{input:game}"
     ]
   },
-  "saves": [
-    "saves",
-    "mods/state.toml"
-  ],
   "folders": {
     "logs": [
       {
         "path": "{install}"
       }
-    ],
-    "saves": [
-      {
-        "path": "{install}/saves"
-      }
     ]
   },
-  "actions": [
-    {
-      "id": "mods",
-      "label": "Open installed mods (.psxmod)",
-      "open": "mods"
-    },
-    {
-      "id": "cache",
-      "label": "Clear overlay cache",
-      "clear": "cache"
-    }
-  ],
   "system": {
     "windows": {
       "graphics": {
@@ -81,11 +58,6 @@
       }
     },
     "linux": {
-      "graphics": {
-        "opengl": "3.3"
-      }
-    },
-    "macos": {
       "graphics": {
         "opengl": "3.3"
       }
